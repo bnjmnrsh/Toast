@@ -11,13 +11,14 @@ var _bnjmnrsh_toast = (function (exports) {
       className: 'toast'
     };
 
+    // Shared by every instance, so two instances never give out the same ID
+    let ID = 0;
+
     const escapeAttrValue = function (value) {
       return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     };
 
     const Constructor = function (options = {}) {
-      let ID = 0;
-      const timers = new Map();
       const publicAPIs = {};
       publicAPIs.settings = { ...settings, ...options };
       publicAPIs.className = publicAPIs.settings.className;
@@ -41,22 +42,9 @@ var _bnjmnrsh_toast = (function (exports) {
       };
 
       /**
-       * Clear any pending announce or autohide timers for a given toast ID.
-       *
-       * @param {string} id Toast identifier
-       */
-      const clearToastTimers = function (id) {
-        const entry = timers.get(id);
-        if (!entry) return
-        clearTimeout(entry.announceTimer);
-        clearTimeout(entry.autohideTimer);
-        timers.delete(id);
-      };
-
-      /**
        * Create new toast messages.
        *
-       * @param {string} message Toast message string
+       * @param {string} message Toast message, inserted as HTML: escape any untrusted text first
        * @param {number} [autohide=0] Default 0, or autohide after specified milliseconds
        * @param {boolean} [dismiss=false] Outputs a dismiss button
        * @param {boolean} [prepend=true] Prepend instead of append the toast
@@ -86,15 +74,10 @@ var _bnjmnrsh_toast = (function (exports) {
           ? `${message} <button type="button" class="toast-close" aria-label="close">&#x2715;</button>`
           : `${message}`;
 
-        const handleClose = function (e) {
-          if (!e.target.matches('.toast-close')) return
-          clearToastTimers(id);
-          toast.removeEventListener('click', handleClose);
-          toast.remove();
-        };
-
         if (dismiss) {
-          toast.addEventListener('click', handleClose);
+          toast.addEventListener('click', (e) => {
+            if (e.target.matches('.toast-close')) toast.remove();
+          });
         }
 
         prepend
@@ -102,44 +85,30 @@ var _bnjmnrsh_toast = (function (exports) {
           : publicAPIs.target.append(toast);
 
         // Populate message 1ms later so it will be announced by screen readers, thanks Heydon.
-        const announceTimer = setTimeout(() => {
+        setTimeout(() => {
           toast.innerHTML = content;
         }, 1);
 
-        let autohideTimer = null;
         if (autohide > 0) {
-          autohideTimer = setTimeout(() => {
-            clearToastTimers(id);
-            if (dismiss) {
-              toast.removeEventListener('click', handleClose);
-            }
-            toast.remove();
-          }, autohide);
+          setTimeout(() => toast.remove(), autohide);
         }
-
-        clearToastTimers(id);
-        timers.set(id, { announceTimer, autohideTimer });
         return id
       };
 
       /**
-       * Remove toasts from DOM.
+       * Remove every toast with the given ID from the DOM.
        *
        * @param {string} id ID of the toast to be removed from the DOM
        * @returns {object|boolean} The Toast instance if removed, or false if not found
        */
       publicAPIs.destroy = function (id) {
         if (!id) return false
-        const key = String(id);
-        clearToastTimers(key);
-        const target = document.querySelector(
-          `[data-toast-id="${escapeAttrValue(key)}"]`
+        const toasts = document.querySelectorAll(
+          `[data-toast-id="${escapeAttrValue(id)}"]`
         );
-        if (target) {
-          target.remove();
-          return publicAPIs
-        }
-        return false
+        if (!toasts.length) return false
+        toasts.forEach((toast) => toast.remove());
+        return publicAPIs
       };
       return publicAPIs
     };

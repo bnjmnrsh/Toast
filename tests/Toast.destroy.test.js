@@ -30,4 +30,10 @@ describe('Toast.destroy() will:', () => {
     expect(toaster.destroy(customId).className).toBe('toast')
     expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
   })
+  test('remove every toast with the given ID.', () => {
+    toaster.create('1 toast!', 0, false, true, [], 'same')
+    toaster.create('2 toast!', 0, false, true, [], 'same')
+    expect(toaster.destroy('same').className).toBe('toast')
+    expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
+  })
 })

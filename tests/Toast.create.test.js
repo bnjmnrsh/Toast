@@ -1,5 +1,12 @@
 import { Toast } from '../src/Toast'
-import { expect, jest, test, describe, beforeEach, afterEach } from '@jest/globals'
+import {
+  expect,
+  jest,
+  test,
+  describe,
+  beforeEach,
+  afterEach
+} from '@jest/globals'
 
 describe('Toast.create() will:', () => {
   const toaster = new Toast()
@@ -15,7 +22,9 @@ describe('Toast.create() will:', () => {
 
   test('throw when no message was passed.', () => {
     const toaster = new Toast()
-    expect(() => toaster.create()).toThrow('Toast.js requires a message string!')
+    expect(() => toaster.create()).toThrow(
+      'Toast.js requires a message string!'
+    )
   })
 
   test('return the id of a new toast.', () => {
@@ -124,7 +133,9 @@ describe('Toast.create() will:', () => {
   test('auto-hiding toast with dismiss button cleans up properly.', () => {
     const myToast = toaster.create('hide dismissible toast!', 3000, true)
     jest.advanceTimersByTime(1)
-    expect(document.querySelector(`[data-toast-id="${myToast}"]`)).not.toBeNull()
+    expect(
+      document.querySelector(`[data-toast-id="${myToast}"]`)
+    ).not.toBeNull()
     jest.advanceTimersByTime(3000)
     expect(document.querySelector(`[data-toast-id="${myToast}"]`)).toBeNull()
   })
@@ -179,5 +190,36 @@ describe('Toast.create() will:', () => {
     const toastsOnDom = [...document.querySelectorAll(`[data-toast-id]`)]
     expect(toastsOnDom).toEqual(toastArr)
     toaster.destroy(toast2).destroy(toast1)
+  })
+
+  test('show and auto-hide every toast when an ID is reused.', () => {
+    const texts = () =>
+      [...document.querySelectorAll('[data-toast-id="same"]')].map(
+        (toast) => toast.textContent
+      )
+    toaster.create('one', 3000, false, false, [], 'same')
+    toaster.create('two', 5000, false, false, [], 'same')
+
+    jest.advanceTimersByTime(1)
+    expect(texts()).toEqual(['one', 'two'])
+    jest.advanceTimersByTime(3000)
+    expect(texts()).toEqual(['two'])
+    jest.advanceTimersByTime(2000)
+    expect(texts()).toEqual([])
+  })
+
+  test('give toasts from separate instances different IDs.', () => {
+    const toasterA = new Toast()
+    const toasterB = new Toast()
+    const idA = toasterA.create('from A')
+    const idB = toasterB.create('from B')
+    jest.advanceTimersByTime(1)
+
+    expect(idA).not.toBe(idB)
+    toasterA.destroy(idA)
+    expect(document.querySelector(`[data-toast-id="${idB}"]`).textContent).toBe(
+      'from B'
+    )
+    toasterB.destroy(idB)
   })
 })

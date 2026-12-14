@@ -112,7 +112,7 @@ Trigger a new notification to be added to the DOM. `Toast.create()` returns the 
 
 ```javascript
 toaster.create(
-  message,     // {string} toast message string
+  message,     // {string} toast message, inserted as HTML
   autohide,    // {number} [0] autohide the toast after X milliseconds
   dismissible, // {boolean} [false] renders close button to dismiss notification
   prepend,     // {boolean} [true] false will append the toast to the end of any nodes in the target container
@@ -121,11 +121,13 @@ toaster.create(
 )
 ```
 
+> ⚠️ NOTE: `message` is inserted as HTML, so you can include links and other markup. `Toast.js` does not sanitise it: never pass in text from users, URLs or APIs without escaping it first, or it could run scripts on your page.
+
 ---
 
 ### `Toast.destroy()` --> Toast object | false
 
-Removes a toast notification from the DOM by targeting the ID found on the toast's `data-toast-id` attribute. Returns the `Toast` instance for chaining, or `false` if no matching toast was found.
+Removes a toast notification from the DOM by targeting the ID found on the toast's `data-toast-id` attribute. If several toasts share that ID, all of them are removed. Returns the `Toast` instance for chaining, or `false` if no matching toast was found.
 
 ```javascript
 toaster.destroy(
