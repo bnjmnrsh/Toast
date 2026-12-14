@@ -24,8 +24,10 @@ And here is a bare-bones CodePen demo: [https://codepen.io/bnjmnrsh/pen/vYPyJXQ]
 - [Targeting](#targeting-)
 - [Classes & IDs](#classes--ids-)
 - [Methods](#methods-)
+- [Events](#events-)
 - [Styling](#styling-)
 - [Notes on a11y](#notes-on-a11y-)
+- [Upgrading from 0.1](#upgrading-from-01-)
 - [Licence](#licence-isc-)
 
 ## Installation [↑](#table-of-contents)
@@ -39,7 +41,7 @@ npm i https://github.com/bnjmnrsh/Toast
 A specific tag can be targeted by appending a hash and the tag name to the URL:
 
 ```bash
-npm i https://github.com/bnjmnrsh/Toast#v0.1.0
+npm i https://github.com/bnjmnrsh/Toast#v0.2.0
 ```
 
 ---
@@ -56,7 +58,8 @@ npm i https://github.com/bnjmnrsh/Toast#v0.1.0
 import { Toast } from '@bnjmnrsh/toast'
 
 const toaster = new Toast({ selector: 'body', className: 'toast' }) // defaults
-toaster.create("Hi, I'm a toast!", 0, false, true, [], false)
+toaster.create("Hi, I'm a toast!")
+toaster.create('Saved!', { autohide: 3000, dismissible: true })
 ```
 
 See notes on [Toast Instantiation](#new-toast----toast-object).
@@ -84,7 +87,10 @@ When creating new toasts, you can optionally add an array of classes, allowing f
 `Toast()` assigns a unique identifier to each notification on a `data-toast-id` attribute. You may optionally pass in your own ID instead when creating new notifications using `Toast().create()`.
 
 ```javascript
-toaster.create("I'm a toast!", 0, false, false, ['-is-warning', '-is-large'], 'awesome-toast-123321')
+toaster.create("I'm a toast!", {
+  classes: ['-is-warning', '-is-large'],
+  id: 'awesome-toast-123321'
+})
 ```
 
 See [`Toast.create()`](#toastcreate----id-string) for full details.
@@ -106,22 +112,30 @@ const toaster = new Toast({
 
 ---
 
-### `Toast.create(...)` --> ID string
+### `Toast.create()` --> ID string
 
 Trigger a new notification to be added to the DOM. `Toast.create()` returns the `id` assigned to the toast's `data-toast-id` attribute as a string.
 
 ```javascript
-toaster.create(
-  message,     // {string} toast message, inserted as HTML
-  autohide,    // {number} [0] autohide the toast after X milliseconds
-  dismissible, // {boolean} [false] renders close button to dismiss notification
-  prepend,     // {boolean} [true] false will append the toast to the end of any nodes in the target container
-  classes,     // {string[]} [[]] an array of classes to add to the toast container
-  id           // {string|boolean} [false] custom identifier assigned to `data-toast-id`; if falsy, Toast generates its own ID
-)
+toaster.create(message, {
+  autohide: 0,        // {number} remove the toast after this many milliseconds, 0 keeps it
+  dismissible: false, // {boolean} add a close button
+  prepend: true,      // {boolean} false adds the toast to the end of the target element instead
+  classes: [],        // {string[]} extra classes for the toast container
+  id: false,          // {string|boolean} your own ID for `data-toast-id`; if falsy, Toast generates one
+  html: false         // {boolean} treat the message as HTML
+})
 ```
 
-> ⚠️ NOTE: `message` is inserted as HTML, so you can include links and other markup. `Toast.js` does not sanitise it: never pass in text from users, URLs or APIs without escaping it first, or it could run scripts on your page.
+Only `message` is required. The values shown are the defaults.
+
+Messages are shown as plain text. To include links or other markup, set `html: true`:
+
+```javascript
+toaster.create('Your file is ready. <a href="/files">View files</a>', { html: true })
+```
+
+> ⚠️ NOTE: `Toast.js` does not sanitise HTML. Never use `html: true` with text from users, URLs or APIs, as it could run scripts on your page.
 
 ---
 
@@ -141,6 +155,31 @@ const toaster = new Toast()
 const myToast = toaster.create("I'm a toast!")
 toaster.destroy(myToast)
 ```
+
+---
+
+## Events [↑](#table-of-contents)
+
+`Toast.js` emits a `Toast` custom event whenever a toast is created or removed. Events start at the element that holds the toast and bubble up to the `document`.
+
+```javascript
+document.addEventListener('Toast', (e) => {
+  const { action, id, reason } = e.detail
+  console.log(action, id, reason) // 'destroy', 'body-0', 'autohide'
+})
+```
+
+The `detail` property contains:
+
+| Property  | Value                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `action`  | `'create'` or `'destroy'`                                                                                                   |
+| `id`      | The toast's ID                                                                                                              |
+| `message` | The message passed to `Toast.create()`                                                                                      |
+| `reason`  | Why the toast was removed: `'destroy'` (by `Toast.destroy()`), `'dismiss'` (close button) or `'autohide'`. `null` on create |
+| `toast`   | The toast element. On create it is still empty, see [Notes on a11y](#notes-on-a11y-). On destroy it has left the page       |
+
+The `create` event fires before `Toast.create()` returns.
 
 ---
 
@@ -191,6 +230,30 @@ Further Reading:
 - [W3C: ARIA Authoring Practices: Alert](https://w3c.github.io/aria-practices/#alert)
 - [W3C: Notifications and Feedback](https://www.w3.org/WAI/perspective-videos/notifications/)
 - [Inclusive Components: Notifications | Heydon Pickering](https://inclusive-components.design/notifications/)
+
+---
+
+## Upgrading from 0.1 [↑](#table-of-contents)
+
+Version 0.2.0 changes `Toast.create()` in two ways:
+
+- **Options are now an object.** Passing them in order throws an error.
+- **Messages are now plain text.** If a message contains markup, add `html: true`.
+
+```javascript
+// 0.1
+toaster.create('<b>Saved!</b>', 3000, true, false, ['-is-large'], 'my-id')
+
+// 0.2
+toaster.create('<b>Saved!</b>', {
+  autohide: 3000,
+  dismissible: true,
+  prepend: false,
+  classes: ['-is-large'],
+  id: 'my-id',
+  html: true
+})
+```
 
 ---
 

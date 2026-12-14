@@ -55,14 +55,11 @@ describe('Toast.create() will:', () => {
   })
 
   test('add a toast with custom classes.', () => {
-    const myToast = toaster.create(
-      'first toast!',
-      0,
-      false,
-      false,
-      ['-is-error', '-is-urgent'],
-      'my-unique-ID'
-    )
+    const myToast = toaster.create('first toast!', {
+      prepend: false,
+      classes: ['-is-error', '-is-urgent'],
+      id: 'my-unique-ID'
+    })
     jest.advanceTimersByTime(1)
 
     const toastNode = document.createElement('template')
@@ -76,13 +73,14 @@ describe('Toast.create() will:', () => {
   })
 
   test('create toast with a dismiss button.', () => {
-    const myToast = toaster.create('first toast!', 0, true)
+    const myToast = toaster.create('first toast!', { dismissible: true })
     jest.advanceTimersByTime(1)
 
     const toastNode = document.createElement('template')
     toastNode.innerHTML = `<div class="toast" data-toast-id="${myToast}" role="alert">first toast! <button type="button" class="toast-close" aria-label="close">✕</button></div>`
 
     const body = document.querySelector('body')
+    body.normalize() // join adjacent text nodes so the nodes compare equal
     // Now you see it
     expect(body.querySelector(`[data-toast-id="${myToast}"]`)).toEqual(
       toastNode.content.firstChild
@@ -91,7 +89,7 @@ describe('Toast.create() will:', () => {
   })
 
   test('the event listener on toast with dismiss button', () => {
-    const myToast = toaster.create('toast!', 0, true)
+    const myToast = toaster.create('toast!', { dismissible: true })
     jest.advanceTimersByTime(1)
 
     const toastNode = document.createElement('template')
@@ -100,6 +98,7 @@ describe('Toast.create() will:', () => {
     const body = document.querySelector('body')
     // Now you see it
     const toastEl = body.querySelector(`[data-toast-id="${myToast}"]`)
+    toastEl.normalize() // join adjacent text nodes so the nodes compare equal
     expect(toastEl).toEqual(toastNode.content.firstChild)
 
     // Click on the toast itself does nothing
@@ -115,7 +114,7 @@ describe('Toast.create() will:', () => {
   })
 
   test('create a toast that auto hides.', () => {
-    const myToast = toaster.create('hide toast!', 3000)
+    const myToast = toaster.create('hide toast!', { autohide: 3000 })
     jest.advanceTimersByTime(1)
 
     const toastNode = document.createElement('template')
@@ -131,7 +130,10 @@ describe('Toast.create() will:', () => {
   })
 
   test('auto-hiding toast with dismiss button cleans up properly.', () => {
-    const myToast = toaster.create('hide dismissible toast!', 3000, true)
+    const myToast = toaster.create('hide dismissible toast!', {
+      autohide: 3000,
+      dismissible: true
+    })
     jest.advanceTimersByTime(1)
     expect(
       document.querySelector(`[data-toast-id="${myToast}"]`)
@@ -169,7 +171,7 @@ describe('Toast.create() will:', () => {
     expect(document.querySelectorAll(`[data-toast-id]`).length).toBe(0)
 
     const toast1 = toaster.create('toast1')
-    const toast2 = toaster.create('toast2', 0, false, false)
+    const toast2 = toaster.create('toast2', { prepend: false })
     jest.advanceTimersByTime(1)
 
     const toast1String = `<div class="toast" data-toast-id="${toast1}" role="alert">toast1</div>`
@@ -197,8 +199,8 @@ describe('Toast.create() will:', () => {
       [...document.querySelectorAll('[data-toast-id="same"]')].map(
         (toast) => toast.textContent
       )
-    toaster.create('one', 3000, false, false, [], 'same')
-    toaster.create('two', 5000, false, false, [], 'same')
+    toaster.create('one', { autohide: 3000, prepend: false, id: 'same' })
+    toaster.create('two', { autohide: 5000, prepend: false, id: 'same' })
 
     jest.advanceTimersByTime(1)
     expect(texts()).toEqual(['one', 'two'])
@@ -221,5 +223,50 @@ describe('Toast.create() will:', () => {
       'from B'
     )
     toasterB.destroy(idB)
+  })
+
+  test.each([3000, true, null, ['-is-error'], '-is-error'])(
+    'throw when options is not an object, as in version 0.1: %p',
+    (options) => {
+      expect(() => toaster.create('toast!', options)).toThrow(
+        'Toast.create() takes an options object as its second argument.'
+      )
+      expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
+    }
+  )
+
+  test('show markup in a message as plain text.', () => {
+    const message = '<img src="x" onerror="alert(1)"> & <b>bold</b>'
+    const myToast = toaster.create(message)
+    jest.advanceTimersByTime(1)
+
+    const toastEl = document.querySelector(`[data-toast-id="${myToast}"]`)
+    expect(toastEl.children.length).toBe(0)
+    expect(toastEl.textContent).toBe(message)
+    toaster.destroy(myToast)
+  })
+
+  test('show plain text next to a dismiss button.', () => {
+    const myToast = toaster.create('a < b', { dismissible: true })
+    jest.advanceTimersByTime(1)
+
+    const toastEl = document.querySelector(`[data-toast-id="${myToast}"]`)
+    expect(toastEl.innerHTML).toBe(
+      'a &lt; b <button type="button" class="toast-close" aria-label="close">✕</button>'
+    )
+    toaster.destroy(myToast)
+  })
+
+  test('render markup when html is true.', () => {
+    const myToast = toaster.create('Read <a href="#more">more</a>', {
+      html: true,
+      dismissible: true
+    })
+    jest.advanceTimersByTime(1)
+
+    const toastEl = document.querySelector(`[data-toast-id="${myToast}"]`)
+    expect(toastEl.querySelector('a').textContent).toBe('more')
+    expect(toastEl.querySelectorAll('.toast-close').length).toBe(1)
+    toaster.destroy(myToast)
   })
 })

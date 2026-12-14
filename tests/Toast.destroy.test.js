@@ -25,14 +25,14 @@ describe('Toast.destroy() will:', () => {
   })
   test('handle IDs containing quotes or special selector characters safely.', () => {
     const customId = 'toast-"quoted"-\\id'
-    toaster.create('quoted toast!', 0, false, true, [], customId)
+    toaster.create('quoted toast!', { id: customId })
     expect(document.querySelectorAll('[data-toast-id]').length).toBe(1)
     expect(toaster.destroy(customId).className).toBe('toast')
     expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
   })
   test('remove every toast with the given ID.', () => {
-    toaster.create('1 toast!', 0, false, true, [], 'same')
-    toaster.create('2 toast!', 0, false, true, [], 'same')
+    toaster.create('1 toast!', { id: 'same' })
+    toaster.create('2 toast!', { id: 'same' })
     expect(toaster.destroy('same').className).toBe('toast')
     expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
   })
