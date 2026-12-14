@@ -9,18 +9,18 @@ describe('new Toast() will:', () => {
     expect(toaster.target).toEqual(document.body)
     expect(toaster.className).toEqual(toaster.settings.className)
   })
-  test('can creaet a custom Toast instance, on a target with a custom class', () => {
-    // Create a div with the id of 'test' on the body
+  test('can create a custom Toast instance, on a target with a custom class', () => {
+    // Create a div with the id of 'toast-target' on the body
     const testEl = document.createElement('div')
     testEl.setAttribute('id', 'toast-target')
     document.body.appendChild(testEl)
 
-    // Custom Toast instance set up on the #test element.
+    // Custom Toast instance set up on the #toast-target element.
     const supaToaster = new Toast({
       selector: '#toast-target',
       className: 'supa-toast'
     })
-    // expect(toaster.settings.selector).toBe('#test')
+    expect(supaToaster.settings.selector).toBe('#toast-target')
     expect(supaToaster.settings.className).toBe('supa-toast')
     expect(supaToaster.target).toEqual(document.getElementById('toast-target'))
     expect(supaToaster.className).toEqual('supa-toast')
