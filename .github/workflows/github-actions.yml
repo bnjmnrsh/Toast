@@ -1,37 +1,49 @@
 name: ci-actions
-on: [push]
+on: [push, pull_request]
 jobs:
   bump:
     runs-on: ubuntu-latest
     steps:
-    # Necessary to push the generated badges to the repo
-    - name: Check out repository code
-      uses: actions/checkout@v2
-      with:
-        ref: ${{ github.head_ref }}
+      # Necessary to push the generated badges to the repo
+      - name: Check out repository code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
 
-    # Install the npm moduels onto the testing environment
-    - name: Install modules
-      run: yarn
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
 
-    # Necessary to generate the coverage report.
-    # Make sure to add 'json-summary' to the coverageReporters in jest options
-    - name: Run Tests
-      run: yarn test-ci
+      # Install the npm modules onto the testing environment
+      - name: Install modules
+        run: npm ci
 
-    # Run the build to ensure that banner details are updated from package.json properly (ie version number etc).
-    # Rollup --watch and --watchAll do not update these when package.json is updated.
-    # This step also ensures that the project builds as expected.
-    - name: Build
-      run: yarn build
+      # Run linter
+      - name: Lint
+        run: npm run lint
 
-    - name: Git Auto Commit
-      uses: stefanzweifel/git-auto-commit-action@v4.15.1
-      with:
-        commit_message: Auto build
-        repository: ./dist/
+      # Necessary to generate the coverage report.
+      # Make sure to add 'json-summary' to the coverageReporters in jest options
+      - name: Run Tests
+        run: npm run test-ci
 
-    - name: Generating coverage badges
-      uses: 'jpb06/jest-badges-action@latest'
-      with:
-        branches: main,ci-build
+      # Run the build to ensure that banner details are updated from package.json properly (ie version number etc).
+      # Rollup --watch and --watchAll do not update these when package.json is updated.
+      # This step also ensures that the project builds as expected.
+      - name: Build
+        run: npm run build
+
+      - name: Git Auto Commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: Auto build
+          file_pattern: dist/*
+
+      - name: Generating coverage badges
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: 'jpb06/jest-badges-action@latest'
+        with:
+          branches: main,ci-build

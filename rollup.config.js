@@ -1,20 +1,21 @@
 // Plugins
-import pkg from './package.json'
-import { terser } from 'rollup-plugin-terser'
-import { babel } from '@rollup/plugin-babel'
+import { readFileSync } from 'node:fs'
+import terser from '@rollup/plugin-terser'
+
+const pkg = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8')
+)
 
 // Configs
 const configs = {
   name: pkg.name,
   files: ['Toast.js'],
-  formats: ['es', 'iife'], //, 'iife' 'es', 'amd', 'cjs'
+  formats: ['es', 'iife'], // 'iife', 'es', 'amd', 'cjs'
   default: 'es',
-  pathIn: 'src/',
-  pathOut: 'dist/',
+  pathIn: 'src',
+  pathOut: 'dist',
   minify: true,
-  sourcemap: true,
-  plugins: [babel({ babelHelpers: 'bundled' })],
-  presets: ['@babel/preset-env']
+  sourcemap: true
 }
 
 // Banner
@@ -60,7 +61,7 @@ const createOutputs = function (filename) {
   // If not minifying, return outputs
   if (!configs.minify) return outputs
 
-  // Otherwise, ceate second set of outputs
+  // Otherwise, create second set of outputs
   const outputsMin = createOutput(filename, true)
 
   // Merge and return the two arrays
@@ -71,7 +72,7 @@ const createOutputs = function (filename) {
  * Create export object
  * @return {Array} The export object
  */
-const createExport = function (file) {
+const createExport = function () {
   return configs.files.map(function (file) {
     const filename = file.replace('.js', '')
     return {

@@ -5,7 +5,7 @@ build
 coverage
 LICENSE
 
-# Ignore vendor assetts
+# Ignore vendor assets
 src/js/vendor
 src/scss/vendor
 src/css/vendor
