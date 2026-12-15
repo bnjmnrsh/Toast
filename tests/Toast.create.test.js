@@ -23,7 +23,7 @@ describe('Toast.create() will:', () => {
   test('throw when no message was passed.', () => {
     const toaster = new Toast()
     expect(() => toaster.create()).toThrow(
-      'Toast.js requires a message string!'
+      new TypeError('Toast.js requires a message string!')
     )
   })
 
@@ -229,7 +229,9 @@ describe('Toast.create() will:', () => {
     'throw when options is not an object, as in version 0.1: %p',
     (options) => {
       expect(() => toaster.create('toast!', options)).toThrow(
-        'Toast.create() takes an options object as its second argument.'
+        new TypeError(
+          'Toast.create() takes an options object as its second argument.'
+        )
       )
       expect(document.querySelectorAll('[data-toast-id]').length).toBe(0)
     }

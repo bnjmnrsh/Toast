@@ -5,6 +5,9 @@ build
 coverage
 LICENSE
 
+# Laid out by hand
+*.md
+
 # Ignore vendor assets
 src/js/vendor
 src/scss/vendor
