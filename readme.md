@@ -27,6 +27,7 @@ And here is a bare-bones CodePen demo: [https://codepen.io/bnjmnrsh/pen/vYPyJXQ]
 - [Events](#events-)
 - [Styling](#styling-)
 - [Notes on a11y](#notes-on-a11y-)
+- [Types](#types-)
 - [Upgrading from 0.1](#upgrading-from-01-)
 - [Licence](#licence-isc-)
 
@@ -44,7 +45,7 @@ A specific tag can be targeted by appending a hash and the tag name to the URL:
 npm i https://github.com/bnjmnrsh/Toast#v0.2.1
 ```
 
-TypeScript types are included.
+TypeScript types are included: see [Types](#types-).
 
 ---
 
@@ -232,6 +233,44 @@ Further Reading:
 - [W3C: ARIA Authoring Practices: Alert](https://w3c.github.io/aria-practices/#alert)
 - [W3C: Notifications and Feedback](https://www.w3.org/WAI/perspective-videos/notifications/)
 - [Inclusive Components: Notifications | Heydon Pickering](https://inclusive-components.design/notifications/)
+
+---
+
+## Types [↑](#table-of-contents)
+
+`Toast.js` is written in JavaScript, and comes with types for TypeScript. Editors such as VS Code also use them to suggest options in plain JavaScript.
+
+```typescript
+import { Toast, type ToastEventDetail, type ToastOptions } from '@bnjmnrsh/toast'
+
+const options: ToastOptions = { autohide: 3000, dismissible: true }
+const toaster = new Toast({ selector: 'body' })
+toaster.create('Saved!', options)
+
+document.addEventListener('Toast', (e) => {
+  const { action, reason } = (e as CustomEvent<ToastEventDetail>).detail
+  console.log(action, reason)
+})
+```
+
+To have mistakes reported in a JavaScript file too, add `// @ts-check` at the top. You can then use the types in comments:
+
+```javascript
+// @ts-check
+import { Toast } from '@bnjmnrsh/toast'
+
+/** @type {import('@bnjmnrsh/toast').ToastOptions} */
+const options = { autohide: 3000 }
+new Toast().create('Saved!', options)
+```
+
+| Type               | What it describes                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `ToastSettings`    | What you pass to [`new Toast()`](#new-toast----toast-object): `selector` and `className`          |
+| `ToastOptions`     | The options for [`Toast.create()`](#toastcreate----id-string)                                     |
+| `ToastInstance`    | What `new Toast()` returns                                                                        |
+| `ToastEventDetail` | The `e.detail` of [events](#events-)                                                              |
+| `ToastConstructor` | `Toast` itself                                                                                    |
 
 ---
 
