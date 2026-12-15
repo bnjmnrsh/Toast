@@ -1,4 +1,50 @@
 /**
+ * Where an instance puts its toasts, and their base class.
+ *
+ * @typedef {object} ToastSettings
+ * @property {string} selector CSS selector for the element that holds the toasts
+ * @property {string} className Base class for every toast
+ */
+
+/**
+ * Options for one toast.
+ *
+ * @typedef {object} ToastOptions
+ * @property {number} [autohide=0] Hide the toast after this many milliseconds, or 0 to keep it
+ * @property {boolean} [dismissible=false] Add a dismiss button
+ * @property {boolean} [prepend=true] Prepend instead of append the toast
+ * @property {string[]} [classes=[]] An array of supplemental classes
+ * @property {string|number|false} [id=false] Pass in your own ID instead of using the internal generator
+ * @property {boolean} [html=false] Treat the message as HTML. It is not sanitised, so never use this with untrusted text
+ */
+
+/**
+ * The `detail` of a Toast event.
+ *
+ * @typedef {object} ToastEventDetail
+ * @property {'create'|'destroy'} action What happened to the toast
+ * @property {string|null} id The toast's ID
+ * @property {string|null} message The message it was created with
+ * @property {'destroy'|'dismiss'|'autohide'|null} reason Why it was removed, or null on create
+ * @property {Element} toast The toast
+ */
+
+/**
+ * What `new Toast()` gives you.
+ *
+ * @typedef {object} ToastInstance
+ * @property {ToastSettings} settings The settings in use
+ * @property {string} className Base class for every toast
+ * @property {Element} target The element that holds the toasts
+ * @property {(message: string, options?: ToastOptions) => string} create Create a toast, and get its ID
+ * @property {(id: string) => ToastInstance|false} destroy Remove every toast with this ID, or get false if there are none
+ */
+
+/**
+ * @typedef {{new (options?: Partial<ToastSettings>): ToastInstance}} ToastConstructor
+ */
+
+/**
  * A utility for managing toast-like UI messages.
  */
 export const Toast = (function () {
@@ -13,10 +59,22 @@ export const Toast = (function () {
   // The message each toast was created with
   const messages = new WeakMap()
 
+  /**
+   * Make a value safe to use between double quotes in an attribute selector.
+   *
+   * @param {unknown} value The value to escape
+   * @returns {string} The escaped value
+   */
   const escapeAttrValue = function (value) {
     return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   }
 
+  /**
+   * Test if a value is an object, and not an array, null or similar.
+   *
+   * @param {unknown} value The value to check
+   * @returns {boolean} Whether it is an object
+   */
   const isObject = function (value) {
     return Object.prototype.toString.call(value) === '[object Object]'
   }
@@ -51,10 +109,10 @@ export const Toast = (function () {
   /**
    * Emit a 'Toast' custom event from the element that holds the toast. It bubbles up to the document.
    *
-   * @param {Element} target The element that holds the toast
+   * @param {ParentNode} target The element that holds the toast
    * @param {Element} toast The toast
-   * @param {string} action 'create' or 'destroy'
-   * @param {string|null} [reason=null] Why the toast was removed: 'destroy', 'dismiss' or 'autohide'
+   * @param {ToastEventDetail['action']} action 'create' or 'destroy'
+   * @param {ToastEventDetail['reason']} [reason=null] Why the toast was removed: 'destroy', 'dismiss' or 'autohide'
    */
   const emit = function (target, toast, action, reason = null) {
     target.dispatchEvent(
@@ -75,7 +133,7 @@ export const Toast = (function () {
    * Remove a toast from the page and emit an event, unless it has already gone.
    *
    * @param {Element} toast The toast to remove
-   * @param {string} reason 'destroy', 'dismiss' or 'autohide'
+   * @param {ToastEventDetail['reason']} reason 'destroy', 'dismiss' or 'autohide'
    */
   const remove = function (toast, reason) {
     const target = toast.parentNode
@@ -84,11 +142,20 @@ export const Toast = (function () {
     emit(target, toast, 'destroy', reason)
   }
 
+  /**
+   * Create an instance of Toast.
+   *
+   * @param {Partial<ToastSettings>} [options={}] Where to put the toasts, and their base class
+   * @returns {ToastInstance} The instance
+   */
   const Constructor = function (options = {}) {
-    const publicAPIs = {}
+    const publicAPIs = /** @type {ToastInstance} */ ({})
     publicAPIs.settings = { ...settings, ...options }
     publicAPIs.className = publicAPIs.settings.className
-    publicAPIs.target = document.querySelector(publicAPIs.settings.selector)
+    // This can be null, which is an error just below
+    publicAPIs.target = /** @type {Element} */ (
+      document.querySelector(publicAPIs.settings.selector)
+    )
 
     if (!publicAPIs.target) {
       throw new Error(
@@ -111,13 +178,7 @@ export const Toast = (function () {
      * Create new toast messages.
      *
      * @param {string} message Toast message
-     * @param {object} [options={}] Options for this toast
-     * @param {number} [options.autohide=0] Hide the toast after this many milliseconds, or 0 to keep it
-     * @param {boolean} [options.dismissible=false] Add a dismiss button
-     * @param {boolean} [options.prepend=true] Prepend instead of append the toast
-     * @param {string[]} [options.classes=[]] An array of supplemental classes
-     * @param {string|boolean} [options.id=false] Pass in your own ID instead of using the internal generator
-     * @param {boolean} [options.html=false] Treat the message as HTML. It is not sanitised, so never use this with untrusted text
+     * @param {ToastOptions} [options={}] Options for this toast
      * @returns {string} ID for the toast message just created
      */
     publicAPIs.create = function (message, options = {}) {
@@ -147,7 +208,8 @@ export const Toast = (function () {
 
       if (dismissible) {
         toast.addEventListener('click', (e) => {
-          if (e.target.matches('.toast-close')) remove(toast, 'dismiss')
+          if (/** @type {Element} */ (e.target).matches('.toast-close'))
+            remove(toast, 'dismiss')
         })
       }
 
@@ -172,7 +234,7 @@ export const Toast = (function () {
      * Remove every toast with the given ID from the DOM.
      *
      * @param {string} id ID of the toast to be removed from the DOM
-     * @returns {object|boolean} The Toast instance if removed, or false if not found
+     * @returns {ToastInstance|false} The Toast instance if removed, or false if not found
      */
     publicAPIs.destroy = function (id) {
       if (!id) return false
@@ -185,5 +247,5 @@ export const Toast = (function () {
     }
     return publicAPIs
   }
-  return Constructor
+  return /** @type {ToastConstructor} */ (/** @type {unknown} */ (Constructor))
 })()
