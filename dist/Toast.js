@@ -1,4 +1,4 @@
-/* ! @preserve @bnjmnrsh/toast v0.2.0 | (c) 2026 bnjmnrsh | ISC | git+https://github.com/bnjmnrsh/Toast.git */
+/* ! @preserve @bnjmnrsh/toast v0.2.1 | (c) 2026 bnjmnrsh | ISC | git+https://github.com/bnjmnrsh/Toast.git */
 /**
  * Where an instance puts its toasts, and their base class.
  *
@@ -184,10 +184,10 @@ const Toast = (function () {
      */
     publicAPIs.create = function (message, options = {}) {
       if (!message || typeof message !== 'string') {
-        throw new Error('Toast.js requires a message string!')
+        throw new TypeError('Toast.js requires a message string!')
       }
       if (!isObject(options)) {
-        throw new Error(
+        throw new TypeError(
           'Toast.create() takes an options object as its second argument.'
         )
       }

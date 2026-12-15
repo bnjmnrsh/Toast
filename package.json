@@ -1,11 +1,12 @@
 {
   "name": "@bnjmnrsh/toast",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A small helper for managing toast-like messages.",
   "main": "dist/Toast.min.js",
+  "types": "dist/Toast.d.ts",
   "type": "module",
   "scripts": {
-    "build": "rollup --config",
+    "build": "rollup --config && tsc -p tsconfig.build.json",
     "watch": "rollup --config --watch",
     "lint": "prettier --check . && eslint . && tsc",
     "test": "node --experimental-vm-modules ./node_modules/.bin/jest --coverage",

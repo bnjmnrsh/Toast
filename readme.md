@@ -41,8 +41,10 @@ npm i https://github.com/bnjmnrsh/Toast
 A specific tag can be targeted by appending a hash and the tag name to the URL:
 
 ```bash
-npm i https://github.com/bnjmnrsh/Toast#v0.2.0
+npm i https://github.com/bnjmnrsh/Toast#v0.2.1
 ```
+
+TypeScript types are included.
 
 ---
 
@@ -127,7 +129,7 @@ toaster.create(message, {
 })
 ```
 
-Only `message` is required. The values shown are the defaults.
+Only `message` is required. The values shown are the defaults. `Toast.create()` throws a `TypeError` if `message` is missing or is not a string, or if the options are not an object.
 
 Messages are shown as plain text. To include links or other markup, set `html: true`:
 
@@ -237,7 +239,7 @@ Further Reading:
 
 Version 0.2.0 changes `Toast.create()` in two ways:
 
-- **Options are now an object.** Passing them in order throws an error.
+- **Options are now an object.** Passing them in order throws a `TypeError`.
 - **Messages are now plain text.** If a message contains markup, add `html: true`.
 
 ```javascript
